@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Copiloto do Entregador</string>
+    <string name="leitor_nome">Copiloto — leitor de ofertas</string>
+    <string name="leitor_descricao">Lê as ofertas de corrida que aparecem nos apps de entrega que você escolheu (valor, distância e endereços) para calcular se valem a pena e avisar por voz. O Copiloto não toca em nada nesses apps e não envia nome nem endereço de clientes para a internet.</string>
+</resources>

@@ -1,0 +1,58 @@
+# Roda os testes e gera o APK a cada envio para o GitHub.
+# Na branch main, o APK também é publicado em: Releases > "Copiloto - última versão" > copiloto.apk
+# (abra essa página no navegador do celular e toque em copiloto.apk para instalar).
+name: Testes e APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necessário para publicar o APK em Releases
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Permissão do gradlew
+        run: chmod +x gradlew
+
+      - name: Testes do núcleo (motor, organizador, leitor, resumo, simulação)
+        run: ./gradlew :core:test
+
+      - name: Compilar o APK de teste
+        run: ./gradlew :app:assembleDebug
+
+      - name: Guardar o APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: copiloto-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publicar o APK para baixar no celular
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk copiloto.apk
+          gh release delete ultima-versao --yes --cleanup-tag || true
+          gh release create ultima-versao copiloto.apk \
+            --title "Copiloto - última versão" \
+            --notes "APK de teste gerado automaticamente a partir do commit ${GITHUB_SHA::7}."
+
+      - name: Guardar relatório dos testes (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-testes
+          path: core/build/reports/tests/
