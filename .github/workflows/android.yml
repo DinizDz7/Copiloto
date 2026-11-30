@@ -33,10 +33,16 @@ jobs:
       - name: Compilar o APK de teste
         run: ./gradlew :app:assembleDebug
 
+      - name: Cache do simulador Android (Robolectric)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
+
       - name: Fotografar as telas (Robolectric)
         id: fotos
         continue-on-error: true
-        run: ./gradlew :app:testDebugUnitTest
+        run: ./gradlew :app:testDebugUnitTest || (sleep 30 && ./gradlew :app:testDebugUnitTest)
 
       - name: Guardar as fotos das telas
         if: always()
