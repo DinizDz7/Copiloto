@@ -1,10 +1,9 @@
 package br.com.copiloto.app
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import br.com.copiloto.app.ui.TelaDirecao
 import br.com.copiloto.app.ui.TelaInicio
 import br.com.copiloto.app.ui.TelaRegras
@@ -36,14 +35,17 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w400dp-h880dp-xxhdpi")
 class FotosDasTelasTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val sbc = Ponto(-23.6914, -46.5646)
     private fun norte(km: Double) = Ponto(sbc.lat + km * 0.009, sbc.lng)
 
     private fun fotografar(nome: String) {
         compose.waitForIdle()
-        val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+        // desenha a janela inteira numa imagem (captureToImage não funciona no Robolectric)
+        val janela = compose.activity.window.decorView
+        val bmp = Bitmap.createBitmap(janela.width, janela.height, Bitmap.Config.ARGB_8888)
+        janela.draw(Canvas(bmp))
         val pasta = File("build/telas").apply { mkdirs() }
         File(pasta, "$nome.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
