@@ -130,7 +130,8 @@ class TurnoService : Service(), LocationListener {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(this, CANAL)
-            .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setSmallIcon(br.com.copiloto.app.R.drawable.ic_notificacao)
+            .setColor(0xFFFFB300.toInt())
             .setContentTitle("Copiloto online")
             .setContentText("Lendo ofertas e organizando sua rota")
             .setOngoing(true)

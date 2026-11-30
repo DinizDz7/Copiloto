@@ -3,7 +3,14 @@ package br.com.copiloto.app.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,10 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,28 +66,37 @@ fun TelaCapturas(voltar: () -> Unit) {
     var testando by remember { mutableStateOf<Captura?>(null) }
     val hora = remember { SimpleDateFormat("dd/MM HH:mm:ss", Locale("pt", "BR")) }
 
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Capturas", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("Últimas ${capturas.size} telas gravadas (ficam só no seu celular). Toque numa tela para testar o leitor.")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("capturas", Capturas.tudo(context)))
-                    aviso = "Copiado. Cole num arquivo .txt e envie para criar o adaptador."
-                }) { Text("Copiar tudo") }
-                OutlinedButton(onClick = { Capturas.apagar(context); capturas = emptyList() }) { Text("Apagar") }
-                OutlinedButton(onClick = voltar) { Text("Voltar") }
-            }
-            if (aviso.isNotEmpty()) Text(aviso)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(capturas) { c ->
-                    Card(Modifier.fillMaxWidth().clickable { testando = c }) {
-                        Column(Modifier.padding(10.dp)) {
-                            Text("${hora.format(Date(c.quando))} — ${config.nomeDoApp(c.pacote)}", fontWeight = FontWeight.Bold)
-                            Text(c.textos.joinToString(" | ").take(220), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-                        }
+    Column(
+        Modifier.fillMaxSize().background(Cores.Fundo).statusBarsPadding().navigationBarsPadding().padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        BarraComVoltar("Capturas", voltar)
+        Text(
+            "${capturas.size} telas gravadas, só no seu celular. Toque numa tela para ver o que o leitor entendeu.",
+            color = Cores.TextoSuave, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BotaoContorno("Copiar tudo", {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("capturas", Capturas.tudo(context)))
+                aviso = "Copiado. Cole num arquivo .txt e envie para criar o leitor do app."
+            }, Modifier.weight(1f), cor = Cores.Ambar)
+            BotaoContorno("Apagar", { Capturas.apagar(context); capturas = emptyList() }, Modifier.weight(1f), cor = Cores.Vermelho)
+        }
+        if (aviso.isNotEmpty()) Text(aviso, color = Cores.Verde, style = MaterialTheme.typography.bodySmall)
+        if (capturas.isEmpty()) {
+            Cartao { Text("Nenhuma tela gravada ainda.", color = Cores.TextoSuave) }
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            items(capturas) { c ->
+                Cartao(preenchimento = 14.dp, aoTocar = { testando = c }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconeDoApp(null, config.nomeDoApp(c.pacote), 32.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(config.nomeDoApp(c.pacote), color = Cores.Texto, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(hora.format(Date(c.quando)), color = Cores.TextoApagado, style = MaterialTheme.typography.bodySmall)
                     }
+                    Text(c.textos.joinToString("  |  ").take(200), fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Cores.TextoSuave)
                 }
             }
         }
@@ -99,6 +111,7 @@ private fun DialogoTesteDoLeitor(c: Captura, nomeDoApp: String, fechar: () -> Un
     val leitura = remember(c) { LeitorDeTexto.ler(c.textos) }
     AlertDialog(
         onDismissRequest = fechar,
+        containerColor = Cores.SuperficieAlta,
         title = { Text(if (oferta != null) "O leitor achou uma oferta" else "O leitor NÃO viu oferta aqui") },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -122,6 +135,6 @@ private fun DialogoTesteDoLeitor(c: Captura, nomeDoApp: String, fechar: () -> Un
                 }
             }
         },
-        confirmButton = { TextButton(onClick = fechar) { Text("Fechar") } },
+        confirmButton = { TextButton(onClick = fechar) { Text("Fechar", color = Cores.Ambar) } },
     )
 }

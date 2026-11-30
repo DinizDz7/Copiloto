@@ -355,6 +355,9 @@ object Turno {
         }
     }
 
+    /** Só para os testes de captura de tela (mostrar a tela de direção com uma rota pronta). */
+    internal fun definirEstadoParaTeste(e: EstadoTurno) { _estado.value = e }
+
     // ------------------------------------------------------------ salvar
 
     private fun salvar() {

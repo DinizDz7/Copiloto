@@ -11,8 +11,8 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,6 +24,7 @@ import br.com.copiloto.app.ui.TelaDirecao
 import br.com.copiloto.app.ui.TelaInicio
 import br.com.copiloto.app.ui.TelaRegras
 import br.com.copiloto.app.ui.TelaResumo
+import br.com.copiloto.app.ui.TemaCopiloto
 
 enum class Tela { INICIO, REGRAS, DIRECAO, CAPTURAS, RESUMO }
 
@@ -35,12 +36,16 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         Turno.iniciar(this)
         if (Turno.estado.value.online) tela = Tela.DIRECAO
 
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            TemaCopiloto {
                 when (tela) {
                     Tela.INICIO -> TelaInicio(
                         versao = versao,

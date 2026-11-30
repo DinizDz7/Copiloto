@@ -33,6 +33,19 @@ jobs:
       - name: Compilar o APK de teste
         run: ./gradlew :app:assembleDebug
 
+      - name: Fotografar as telas (Robolectric)
+        id: fotos
+        continue-on-error: true
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Guardar as fotos das telas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fotos-das-telas
+          path: app/build/telas/
+          if-no-files-found: ignore
+
       - name: Guardar o APK
         uses: actions/upload-artifact@v4
         with:

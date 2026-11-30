@@ -1,117 +1,149 @@
 package br.com.copiloto.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.copiloto.app.Configuracao
 import br.com.copiloto.app.Turno
+import kotlin.math.roundToInt
 
 @Composable
 fun TelaRegras(voltar: () -> Unit) {
     val context = LocalContext.current
     val c = remember { Configuracao(context) }
 
-    var minKm by remember { mutableStateOf(br(c.minimoPorKm)) }
-    var minCorrida by remember { mutableStateOf(br(c.minimoPorCorrida)) }
-    var minHora by remember { mutableStateOf(br(c.minimoPorHora)) }
-    var custoKm by remember { mutableStateOf(br(c.custoPorKm)) }
-    var maxPedidos by remember { mutableStateOf(c.maxPedidos.toString()) }
-    var maxComida by remember { mutableStateOf(c.tempoMaxComidaMin.toString()) }
-    var raioColeta by remember { mutableStateOf(br(c.raioColetaKm)) }
-    var raioEntrega by remember { mutableStateOf(br(c.raioEntregaKm)) }
+    var minKm by remember { mutableFloatStateOf(c.minimoPorKm.toFloat()) }
+    var minCorrida by remember { mutableFloatStateOf(c.minimoPorCorrida.toFloat()) }
+    var minHora by remember { mutableFloatStateOf(c.minimoPorHora.toFloat()) }
+    var custoKm by remember { mutableFloatStateOf(c.custoPorKm.toFloat()) }
+    var maxPedidos by remember { mutableFloatStateOf(c.maxPedidos.toFloat()) }
+    var maxComida by remember { mutableFloatStateOf(c.tempoMaxComidaMin.toFloat()) }
+    var raioColeta by remember { mutableFloatStateOf(c.raioColetaKm.toFloat()) }
+    var raioEntrega by remember { mutableFloatStateOf(c.raioEntregaKm.toFloat()) }
     var base by remember { mutableStateOf(textoBase(c)) }
     var chaveOrs by remember { mutableStateOf(c.chaveOrs) }
 
-    Surface(Modifier.fillMaxSize()) {
+    fun salvarEVoltar() {
+        c.minimoPorKm = arred(minKm, 0.1)
+        c.minimoPorCorrida = arred(minCorrida, 0.5)
+        c.minimoPorHora = arred(minHora, 1.0)
+        c.custoPorKm = arred(custoKm, 0.05)
+        c.maxPedidos = maxPedidos.roundToInt()
+        c.tempoMaxComidaMin = maxComida.roundToInt()
+        c.raioColetaKm = arred(raioColeta, 0.5)
+        c.raioEntregaKm = arred(raioEntrega, 0.5)
+        c.chaveOrs = chaveOrs
+        voltar()
+    }
+
+    Column(Modifier.fillMaxSize().background(Cores.Fundo).statusBarsPadding().navigationBarsPadding()) {
+        Box(Modifier.padding(horizontal = 8.dp)) { BarraComVoltar("Suas regras", voltar) }
         Column(
-            Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Regras do dia", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-
-            Text("Dinheiro", fontWeight = FontWeight.Bold)
-            Campo("Mínimo por km (R\$)", minKm) { minKm = it }
-            Campo("Mínimo por corrida (R\$, 0 = sem mínimo)", minCorrida) { minCorrida = it }
-            Campo("Mínimo por hora (R\$, 0 = não usar)", minHora) { minHora = it }
-            Campo("Custo do seu veículo por km (R\$)", custoKm) { custoKm = it }
-
-            Text("Capacidade", fontWeight = FontWeight.Bold)
-            Campo("Máximo de pedidos ao mesmo tempo", maxPedidos) { maxPedidos = it }
-            Campo("Tempo máximo de comida no carro (min)", maxComida) { maxComida = it }
-
-            Text("Regiões", fontWeight = FontWeight.Bold)
-            Text(base, style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = {
-                Turno.estado.value.posicao?.let { p ->
-                    c.baseLat = p.lat; c.baseLng = p.lng; base = textoBase(c)
-                } ?: run { base = "Sem GPS ainda. Fique online um instante e volte aqui." }
-            }) { Text("Usar minha posição atual como base") }
-            Campo("Raio de coleta a partir da base (km, 0 = qualquer)", raioColeta) { raioColeta = it }
-            Campo("Raio de entrega a partir da base (km, 0 = qualquer)", raioEntrega) { raioEntrega = it }
-
-            Text("Rotas por ruas reais (opcional)", fontWeight = FontWeight.Bold)
-            Text(
-                "Crie uma chave grátis em openrouteservice.org e cole aqui. Sem chave, o app estima " +
-                    "as distâncias em linha reta.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            OutlinedTextField(
-                value = chaveOrs, onValueChange = { chaveOrs = it }, label = { Text("Chave do OpenRouteService") },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-            )
-
-            Button(
-                onClick = {
-                    c.chaveOrs = chaveOrs
-                    c.minimoPorKm = num(minKm, c.minimoPorKm)
-                    c.minimoPorCorrida = num(minCorrida, c.minimoPorCorrida)
-                    c.minimoPorHora = num(minHora, c.minimoPorHora)
-                    c.custoPorKm = num(custoKm, c.custoPorKm)
-                    c.maxPedidos = maxPedidos.toIntOrNull()?.coerceIn(1, 6) ?: c.maxPedidos
-                    c.tempoMaxComidaMin = maxComida.toIntOrNull()?.coerceIn(5, 120) ?: c.tempoMaxComidaMin
-                    c.raioColetaKm = num(raioColeta, c.raioColetaKm)
-                    c.raioEntregaKm = num(raioEntrega, c.raioEntregaKm)
-                    voltar()
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Salvar") }
+            Cartao {
+                Text("DINHEIRO", style = MaterialTheme.typography.labelSmall, color = Cores.TextoSuave)
+                Deslizante("Mínimo por km", "R\$ %.2f".format(minKm), minKm, 0.5f..6f, 54) { minKm = it }
+                Deslizante("Mínimo por corrida", if (minCorrida < 0.5f) "sem mínimo" else "R\$ %.0f".format(minCorrida), minCorrida, 0f..40f, 79) { minCorrida = it }
+                Deslizante("Mínimo por hora", if (minHora < 1f) "não usar" else "R\$ %.0f".format(minHora), minHora, 0f..80f, 79) { minHora = it }
+                Deslizante("Custo do seu veículo por km", "R\$ %.2f".format(custoKm), custoKm, 0.1f..2f, 37) { custoKm = it }
+                Text(
+                    "Combustível + manutenção. Moto costuma ficar entre R\$ 0,25 e 0,45; carro entre R\$ 0,60 e 1,00.",
+                    style = MaterialTheme.typography.bodySmall, color = Cores.TextoApagado,
+                )
+            }
+            Cartao {
+                Text("CAPACIDADE", style = MaterialTheme.typography.labelSmall, color = Cores.TextoSuave)
+                Deslizante("Pedidos ao mesmo tempo", "${maxPedidos.roundToInt()}", maxPedidos, 1f..4f, 2) { maxPedidos = it }
+                Deslizante("Comida no carro, no máximo", "${maxComida.roundToInt()} min", maxComida, 10f..60f, 9) { maxComida = it }
+            }
+            Cartao {
+                Text("REGIÕES", style = MaterialTheme.typography.labelSmall, color = Cores.TextoSuave)
+                Text(base, color = Cores.Texto, style = MaterialTheme.typography.bodyMedium)
+                BotaoContorno("Usar minha posição atual como base", {
+                    Turno.estado.value.posicao?.let { p ->
+                        c.baseLat = p.lat; c.baseLng = p.lng; base = textoBase(c)
+                    } ?: run { base = "Sem GPS ainda. Fique online um instante e volte aqui." }
+                }, icone = Icons.Filled.LocationOn, cor = Cores.Ambar)
+                Deslizante("Raio de coleta", if (raioColeta < 0.5f) "qualquer lugar" else "%.1f km".format(raioColeta), raioColeta, 0f..30f, 59) { raioColeta = it }
+                Deslizante("Raio de entrega", if (raioEntrega < 0.5f) "qualquer lugar" else "%.1f km".format(raioEntrega), raioEntrega, 0f..40f, 79) { raioEntrega = it }
+            }
+            Cartao {
+                Text("ROTAS POR RUAS REAIS (OPCIONAL)", style = MaterialTheme.typography.labelSmall, color = Cores.TextoSuave)
+                Text(
+                    "Crie uma chave grátis em openrouteservice.org e cole aqui. Sem chave, as distâncias são estimadas em linha reta.",
+                    style = MaterialTheme.typography.bodySmall, color = Cores.TextoSuave,
+                )
+                OutlinedTextField(
+                    value = chaveOrs, onValueChange = { chaveOrs = it },
+                    label = { Text("Chave do OpenRouteService") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Cores.Ambar, unfocusedBorderColor = Cores.Borda,
+                        focusedLabelColor = Cores.Ambar, cursorColor = Cores.Ambar,
+                    ),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
         }
+        Box(Modifier.padding(16.dp)) { BotaoPrincipal("SALVAR", ::salvarEVoltar) }
     }
 }
 
 @Composable
-private fun Campo(rotulo: String, valor: String, mudar: (String) -> Unit) {
-    OutlinedTextField(
-        value = valor, onValueChange = mudar, label = { Text(rotulo) },
-        singleLine = true, modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-    )
+private fun Deslizante(
+    rotulo: String, valorTexto: String, valor: Float, faixa: ClosedFloatingPointRange<Float>, passos: Int,
+    mudar: (Float) -> Unit,
+) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(rotulo, color = Cores.Texto, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(valorTexto, color = Cores.Ambar, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+        }
+        Slider(
+            value = valor.coerceIn(faixa.start, faixa.endInclusive), onValueChange = mudar, valueRange = faixa, steps = passos,
+            colors = SliderDefaults.colors(
+                thumbColor = Cores.Ambar, activeTrackColor = Cores.Ambar, inactiveTrackColor = Cores.SuperficieAlta,
+                activeTickColor = Cores.SobreAmbar.copy(alpha = 0.3f), inactiveTickColor = Cores.Borda,
+            ),
+        )
+    }
 }
 
-private fun br(v: Double) = v.toString().replace('.', ',')
-private fun num(s: String, padrao: Double) = s.replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 } ?: padrao
+private fun arred(v: Float, passo: Double): Double = (Math.round(v / passo) * passo).let { Math.round(it * 100) / 100.0 }
+
 private fun textoBase(c: Configuracao) =
-    if (c.baseLat == 0.0 && c.baseLng == 0.0) "Base ainda não definida (regiões desligadas)."
+    if (c.baseLat == 0.0 && c.baseLng == 0.0) "Base ainda não definida: as regiões estão desligadas."
     else "Base: %.5f, %.5f".format(c.baseLat, c.baseLng)
