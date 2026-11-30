@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -93,7 +94,6 @@ fun TelaInicio(
         }
     }
     val totalCapturas = remember(versao) { Capturas.total(context) }
-    val resumo = remember(versao) { Turno.resumo() }
     val apps by produceState<List<AppDeEntrega>?>(initialValue = null, versao) {
         value = withContext(Dispatchers.Default) { carregarApps(context) }
     }
@@ -102,9 +102,10 @@ fun TelaInicio(
 
     Scaffold(
         containerColor = Cores.Fundo,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Column(
-                Modifier.fillMaxWidth().background(Cores.Fundo).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().background(Cores.Fundo).padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 erro?.let { Text(it, color = Cores.Vermelho, style = MaterialTheme.typography.bodyMedium) }
@@ -142,11 +143,6 @@ fun TelaInicio(
                         "Você dirige. O Copiloto avisa por voz as corridas que valem a pena e organiza a sua rota.",
                         style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Metrica("Hoje", "R\$ %.0f".format(PT_BR, resumo.ganhoTotal), Modifier.weight(1f), Cores.Ambar)
-                        Metrica("Entregas", "${resumo.entregas}", Modifier.weight(1f))
-                        Metrica("Por km", if (resumo.ganhoPorKm > 0) "%.2f".format(PT_BR, resumo.ganhoPorKm) else "—", Modifier.weight(1f))
-                    }
                 }
             }
 
@@ -209,7 +205,7 @@ fun TelaInicio(
                     TituloDeEtapa(3, "Suas regras", true, subtitulo = "Toque para ajustar")
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Cores.SuperficieAlta)
-                            .clickable { irPara(Tela.REGRAS) }.padding(14.dp),
+                            .clickable { irPara(Tela.AJUSTES) }.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -222,10 +218,7 @@ fun TelaInicio(
                         }
                         Icon(Icons.Filled.KeyboardArrowRight, null, tint = Cores.TextoSuave)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Atalho("Resumo do dia", Icons.Filled.DateRange, Modifier.weight(1f)) { irPara(Tela.RESUMO) }
-                        Atalho("Capturas ($totalCapturas)", Icons.Filled.List, Modifier.weight(1f)) { irPara(Tela.CAPTURAS) }
-                    }
+                    Atalho("Telas capturadas ($totalCapturas)", Icons.Filled.List, Modifier.fillMaxWidth()) { irPara(Tela.CAPTURAS) }
                     LinhaDeChave(
                         "Gravar telas para treinar os leitores", captura,
                     ) { captura = it; config.modoCaptura = it }

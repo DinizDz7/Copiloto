@@ -22,7 +22,13 @@ data class Oferta(
     val comida: Boolean = false,
     val prazoEntrega: Long? = null,  // instante (epoch, segundos)
     val prontoEm: Long? = null,      // quando o pedido fica pronto na coleta
+    val localColeta: String? = null, // "Bairro, Cidade" (do GPS/endereço)
+    val localEntrega: String? = null,
 ) {
+    /** Km que o app de entrega mostrou (até a coleta + entrega). */
+    val kmDaTela: Double? get() =
+        if (kmAteColeta == null && kmEntrega == null) null else (kmAteColeta ?: 0.0) + (kmEntrega ?: 0.0)
+
     val temCoordenadas: Boolean get() = coleta != null && entrega != null
 }
 
@@ -40,6 +46,8 @@ data class Pedido(
     val prontoEm: Long? = null,
     val coletado: Boolean = false,
     val coletadoEm: Long? = null,
+    val localColeta: String? = null,
+    val localEntrega: String? = null,
 )
 
 data class Parada(
@@ -48,6 +56,7 @@ data class Parada(
     val ponto: Ponto,
     val app: String,
     val endereco: String? = null,
+    val local: String? = null,      // "Bairro, Cidade"
 )
 
 data class Rota(
@@ -73,5 +82,6 @@ fun Oferta.comoPedido(id: String): Pedido? {
         id = id, app = app, valor = valor, coleta = c, entrega = e,
         enderecoColeta = enderecoColeta, enderecoEntrega = enderecoEntrega,
         comida = comida, prazoEntrega = prazoEntrega, prontoEm = prontoEm,
+        localColeta = localColeta, localEntrega = localEntrega,
     )
 }

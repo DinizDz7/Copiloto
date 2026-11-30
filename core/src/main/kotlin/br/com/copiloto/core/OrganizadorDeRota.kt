@@ -205,8 +205,8 @@ class OrganizadorDeRota(
 
     // ---------------------------------------------------------------- utilitários
 
-    private fun coletaDe(p: Pedido) = Parada(p.id, TipoParada.COLETA, p.coleta, p.app, p.enderecoColeta)
-    private fun entregaDe(p: Pedido) = Parada(p.id, TipoParada.ENTREGA, p.entrega, p.app, p.enderecoEntrega)
+    private fun coletaDe(p: Pedido) = Parada(p.id, TipoParada.COLETA, p.coleta, p.app, p.enderecoColeta, p.localColeta)
+    private fun entregaDe(p: Pedido) = Parada(p.id, TipoParada.ENTREGA, p.entrega, p.app, p.enderecoEntrega, p.localEntrega)
 
     private fun paradasPendentes(pedidos: List<Pedido>): List<Parada> =
         pedidos.flatMap { p -> if (p.coletado) listOf(entregaDe(p)) else listOf(coletaDe(p), entregaDe(p)) }

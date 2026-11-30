@@ -40,7 +40,7 @@ import br.com.copiloto.app.Turno
 import kotlin.math.roundToInt
 
 @Composable
-fun TelaRegras(voltar: () -> Unit) {
+fun TelaRegras(voltar: (() -> Unit)?) {
     val context = LocalContext.current
     val c = remember { Configuracao(context) }
 
@@ -54,6 +54,7 @@ fun TelaRegras(voltar: () -> Unit) {
     var raioEntrega by remember { mutableFloatStateOf(c.raioEntregaKm.toFloat()) }
     var base by remember { mutableStateOf(textoBase(c)) }
     var chaveOrs by remember { mutableStateOf(c.chaveOrs) }
+    var salvo by remember { mutableStateOf(false) }
 
     fun salvarEVoltar() {
         c.minimoPorKm = arred(minKm, 0.1)
@@ -65,18 +66,25 @@ fun TelaRegras(voltar: () -> Unit) {
         c.raioColetaKm = arred(raioColeta, 0.5)
         c.raioEntregaKm = arred(raioEntrega, 0.5)
         c.chaveOrs = chaveOrs
-        voltar()
+        if (voltar != null) voltar() else salvo = true
     }
 
-    Column(Modifier.fillMaxSize().background(Cores.Fundo).statusBarsPadding().navigationBarsPadding()) {
-        Box(Modifier.padding(horizontal = 8.dp)) { BarraComVoltar("Suas regras", voltar) }
+    Column(Modifier.fillMaxSize().background(Cores.Fundo).statusBarsPadding()) {
+        if (voltar != null) {
+            Box(Modifier.padding(horizontal = 8.dp)) { BarraComVoltar("Ajustes", voltar) }
+        } else {
+            Text(
+                "Ajustes", style = MaterialTheme.typography.headlineMedium, color = Cores.Texto,
+                modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 8.dp),
+            )
+        }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Cartao {
                 Text("DINHEIRO", style = MaterialTheme.typography.labelSmall, color = Cores.TextoSuave)
-                Deslizante("Mínimo por km", "R\$ %.2f".format(PT_BR, minKm), minKm, 0.5f..6f, 54) { minKm = it }
+                Deslizante("Mínimo por km", "R\$ %.2f".format(PT_BR, minKm), minKm, 0.5f..6f, 54) { minKm = it; salvo = false }
                 Deslizante("Mínimo por corrida", if (minCorrida < 0.5f) "sem mínimo" else "R\$ %.0f".format(PT_BR, minCorrida), minCorrida, 0f..40f, 79) { minCorrida = it }
                 Deslizante("Mínimo por hora", if (minHora < 1f) "não usar" else "R\$ %.0f".format(PT_BR, minHora), minHora, 0f..80f, 79) { minHora = it }
                 Deslizante("Custo do seu veículo por km", "R\$ %.2f".format(PT_BR, custoKm), custoKm, 0.1f..2f, 37) { custoKm = it }
@@ -119,7 +127,10 @@ fun TelaRegras(voltar: () -> Unit) {
             }
             Spacer(Modifier.height(4.dp))
         }
-        Box(Modifier.padding(16.dp)) { BotaoPrincipal("SALVAR", ::salvarEVoltar) }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (salvo) Text("✓ Ajustes salvos", color = Cores.Verde, fontWeight = FontWeight.Bold)
+            BotaoPrincipal("SALVAR", ::salvarEVoltar)
+        }
     }
 }
 

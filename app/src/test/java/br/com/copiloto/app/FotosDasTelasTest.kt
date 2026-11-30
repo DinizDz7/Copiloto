@@ -7,7 +7,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import br.com.copiloto.app.ui.TelaDirecao
 import br.com.copiloto.app.ui.TelaInicio
 import br.com.copiloto.app.ui.TelaRegras
-import br.com.copiloto.app.ui.TelaResumo
+import br.com.copiloto.app.ui.Abas
+import br.com.copiloto.app.ui.TelaEstatisticas
 import br.com.copiloto.app.ui.TemaCopiloto
 import br.com.copiloto.core.Avaliacao
 import br.com.copiloto.core.Decisao
@@ -19,6 +20,9 @@ import br.com.copiloto.core.Pedido
 import br.com.copiloto.core.Ponto
 import br.com.copiloto.core.RegistroDeOferta
 import br.com.copiloto.core.RegrasDoDia
+import br.com.copiloto.core.TipoPeriodo
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,7 +64,9 @@ class FotosDasTelasTest {
     fun inicio() {
         compose.setContent {
             TemaCopiloto {
-                TelaInicio(versao = 0, irPara = {}, pedirPermissoes = {}, comecarTurno = { null }, carregarApps = { appsFalsos })
+                Abas(Tela.INICIO, irPara = {}) {
+                    TelaInicio(versao = 0, irPara = {}, pedirPermissoes = {}, comecarTurno = { null }, carregarApps = { appsFalsos })
+                }
             }
         }
         fotografar("1-inicio")
@@ -72,10 +78,14 @@ class FotosDasTelasTest {
         val a = Pedido("A", "iFood", 14.0, sbc, norte(4.0), enderecoEntrega = "Rua Marechal Deodoro, 1200",
             coletado = true, coletadoEm = agora)
         val b = Pedido("B", "Lalamove", 18.0, norte(1.0), norte(5.5),
-            enderecoColeta = "Av. Kennedy, 500", enderecoEntrega = "Rua Jurubatuba, 1350")
+            enderecoColeta = "Av. Kennedy, 500", enderecoEntrega = "Rua Jurubatuba, 1350",
+            localColeta = "Jardim do Mar, São Bernardo do Campo", localEntrega = "Centro, São Bernardo do Campo")
         val regras = RegrasDoDia()
         val rota = OrganizadorDeRota(DistanciaEstimada(), regras).melhorRota(sbc, agora, listOf(a, b))
-        val oferta = Oferta("99", 16.5, coleta = norte(2.0), entrega = norte(3.5))
+        val oferta = Oferta(
+            "99", 16.5, coleta = norte(2.0), entrega = norte(3.5),
+            localColeta = "Rudge Ramos, São Bernardo do Campo", localEntrega = "Centro, Santo André",
+        )
         Turno.definirEstadoParaTeste(
             EstadoTurno(
                 online = true, posicao = sbc, pedidos = listOf(a, b), rota = rota,
@@ -97,29 +107,35 @@ class FotosDasTelasTest {
     }
 
     @Test
-    fun resumo() {
-        val agora = System.currentTimeMillis() / 1000
+    fun estatisticasDaSemana() {
+        val fuso = ZoneId.systemDefault()
+        val hoje = LocalDate.now()
+        fun dia(n: Long, hora: Int = 14) = hoje.minusDays(n).atTime(hora, 0).atZone(fuso).toEpochSecond()
+        val anteriores = (1L..6L).flatMap { n ->
+            (0 until (2 + n.toInt() % 4)).map { k -> EntregaFeita(dia(n, 10 + k), listOf("iFood", "Lalamove", "99")[k % 3], 9.0 + k * 4.5 + n) }
+        }
+        val km = (1L..6L).associate { n -> hoje.minusDays(n).toString() to 15.0 + n * 3 }
+        val seg = (1L..6L).associate { n -> hoje.minusDays(n).toString() to (3 + n % 3) * 3600L }
         Turno.definirEstadoParaTeste(
             EstadoTurno(
-                entregas = listOf(
-                    EntregaFeita(agora, "iFood", 12.0), EntregaFeita(agora, "Lalamove", 23.5),
-                    EntregaFeita(agora, "iFood", 9.5), EntregaFeita(agora, "99", 15.0),
-                ),
+                entregas = listOf(EntregaFeita(dia(0), "iFood", 12.0), EntregaFeita(dia(0, 15), "Lalamove", 23.5)),
                 ofertas = listOf(
-                    RegistroDeOferta(agora - 600, "Lalamove", 23.5, Decisao.SUGERIR, 5.2, 4.5, 20.8, "Encaixe de 88% na sua rota.", aceita = true),
-                    RegistroDeOferta(agora - 400, "99", 7.0, Decisao.RECUSAR, 0.9, 7.8, -0.8, "Só 0,90 reais por quilômetro."),
-                    RegistroDeOferta(agora - 200, "iFood", 9.5, Decisao.SUGERIR, 3.1, 3.0, 7.7, "Encaixe de 71% na sua rota.", aceita = true),
+                    RegistroDeOferta(dia(0), "Lalamove", 23.5, Decisao.SUGERIR, 5.2, 4.5, 20.8, "Encaixe de 88% na sua rota.", aceita = true),
+                    RegistroDeOferta(dia(0, 13), "99", 7.0, Decisao.RECUSAR, 0.9, 7.8, -0.8, "Só 0,90 reais por quilômetro."),
                 ),
-                kmRodados = 31.2, segundosOnlineAntes = 4 * 3600,
+                kmRodados = 12.0, segundosOnlineAntes = 2 * 3600,
+                entregasAnteriores = anteriores, kmPorDia = km, segundosPorDia = seg,
             ),
         )
-        compose.setContent { TemaCopiloto { TelaResumo(voltar = {}) } }
-        fotografar("4-resumo")
+        compose.setContent {
+            TemaCopiloto { Abas(Tela.ESTATISTICAS, irPara = {}) { TelaEstatisticas(versao = 0, tipoInicial = TipoPeriodo.SEMANA) } }
+        }
+        fotografar("4-estatisticas-semana")
     }
 
     @Test
     fun regras() {
-        compose.setContent { TemaCopiloto { TelaRegras(voltar = {}) } }
+        compose.setContent { TemaCopiloto { Abas(Tela.AJUSTES, irPara = {}) { TelaRegras(voltar = null) } } }
         fotografar("5-regras")
     }
 }

@@ -28,4 +28,18 @@ class Geocodificador(context: Context) {
             null
         }
     }
+
+    /** "Bairro, Cidade" de um ponto (geocodificação reversa). Chamar fora da thread principal. */
+    @Suppress("DEPRECATION")
+    fun bairroECidade(p: Ponto): String? {
+        if (!Geocoder.isPresent()) return null
+        return try {
+            val a = geocoder.getFromLocation(p.lat, p.lng, 1)?.firstOrNull() ?: return null
+            val bairro = a.subLocality ?: a.thoroughfare
+            val cidade = a.locality ?: a.subAdminArea
+            listOfNotNull(bairro, cidade).distinct().joinToString(", ").ifEmpty { null }
+        } catch (e: Exception) {
+            null
+        }
+    }
 }

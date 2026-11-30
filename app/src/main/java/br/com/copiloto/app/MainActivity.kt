@@ -23,10 +23,11 @@ import br.com.copiloto.app.ui.TelaCapturas
 import br.com.copiloto.app.ui.TelaDirecao
 import br.com.copiloto.app.ui.TelaInicio
 import br.com.copiloto.app.ui.TelaRegras
-import br.com.copiloto.app.ui.TelaResumo
+import br.com.copiloto.app.ui.Abas
+import br.com.copiloto.app.ui.TelaEstatisticas
 import br.com.copiloto.app.ui.TemaCopiloto
 
-enum class Tela { INICIO, REGRAS, DIRECAO, CAPTURAS, RESUMO }
+enum class Tela { INICIO, ESTATISTICAS, AJUSTES, CAPTURAS, DIRECAO }
 
 class MainActivity : ComponentActivity() {
     private var tela by mutableStateOf(Tela.INICIO)
@@ -47,16 +48,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             TemaCopiloto {
                 when (tela) {
-                    Tela.INICIO -> TelaInicio(
-                        versao = versao,
-                        irPara = { tela = it },
-                        pedirPermissoes = { pedirPermissoes.launch(permissoesNecessarias()) },
-                        comecarTurno = ::comecarTurno,
-                    )
-                    Tela.REGRAS -> TelaRegras(voltar = { tela = Tela.INICIO })
-                    Tela.CAPTURAS -> TelaCapturas(voltar = { tela = Tela.INICIO })
+                    // telas cheias (sem a barra de abas)
                     Tela.DIRECAO -> TelaDirecao(encerrar = ::encerrarTurno)
-                    Tela.RESUMO -> TelaResumo(voltar = { tela = Tela.INICIO })
+                    Tela.CAPTURAS -> TelaCapturas(voltar = { tela = Tela.INICIO })
+                    // abas
+                    else -> Abas(tela, irPara = { tela = it }) {
+                        when (tela) {
+                            Tela.ESTATISTICAS -> TelaEstatisticas(versao = versao)
+                            Tela.AJUSTES -> TelaRegras(voltar = null)
+                            else -> TelaInicio(
+                                versao = versao,
+                                irPara = { tela = it },
+                                pedirPermissoes = { pedirPermissoes.launch(permissoesNecessarias()) },
+                                comecarTurno = ::comecarTurno,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -83,7 +90,8 @@ class MainActivity : ComponentActivity() {
     private fun encerrarTurno() {
         TurnoService.parar(this)
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        tela = Tela.RESUMO // fim do turno: mostra como foi o dia
+        versao++
+        tela = Tela.ESTATISTICAS // fim do turno: mostra como foi o dia
     }
 
     private fun tem(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED

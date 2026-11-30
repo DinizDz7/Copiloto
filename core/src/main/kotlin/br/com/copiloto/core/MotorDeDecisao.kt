@@ -21,9 +21,13 @@ data class Avaliacao(
     /** Frase curta para falar no fone. */
     fun frase(): String {
         val valor = reais(oferta.valor)
+        val locais = listOfNotNull(
+            oferta.localColeta?.let { "Coleta em ${it.substringBefore(",")}" },
+            oferta.localEntrega?.let { "entrega em ${it.substringBefore(",")}" },
+        ).joinToString(", ").let { if (it.isEmpty()) "" else " $it." }
         return if (decisao == Decisao.SUGERIR) {
-            val encaixe = if (kmExtras > 0) ", ${km(kmExtras)} a mais" else ""
-            "Vale a pena. ${oferta.app}, $valor$encaixe, ${reais(ganhoPorKm)} por quilômetro."
+            val rodar = if (kmExtras > 0) ", ${km(kmExtras)}" else ""
+            "Vale a pena. ${oferta.app}, $valor$rodar, ${reais(ganhoPorKm)} por quilômetro.$locais"
         } else {
             "Não vale. ${oferta.app}, $valor. ${motivos.firstOrNull() ?: ""}"
         }

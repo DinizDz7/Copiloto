@@ -7,6 +7,9 @@ import br.com.copiloto.core.DistanciaEstimada
 import br.com.copiloto.core.DistanciaPorMatriz
 import br.com.copiloto.core.EntregaFeita
 import br.com.copiloto.core.EstadoAtual
+import br.com.copiloto.core.Estatisticas
+import br.com.copiloto.core.EstatisticasDoPeriodo
+import br.com.copiloto.core.TipoPeriodo
 import br.com.copiloto.core.Historico
 import br.com.copiloto.core.Hodometro
 import br.com.copiloto.core.MotorDeDecisao
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.util.UUID
 
 data class EstadoTurno(
@@ -45,6 +49,11 @@ data class EstadoTurno(
     val pausadoAte: Long? = null,        // epoch, segundos
     val avisoDeChegada: Parada? = null,
     val demonstracao: Boolean = false,  // turno de teste: nada é salvo
+    // histórico dos dias anteriores (para as Estatísticas)
+    val entregasAnteriores: List<EntregaFeita> = emptyList(),
+    val ofertasAnteriores: List<RegistroDeOferta> = emptyList(),
+    val kmPorDia: Map<String, Double> = emptyMap(),
+    val segundosPorDia: Map<String, Long> = emptyMap(),
 ) {
     val ganhoDoDia: Double get() = entregas.sumOf { it.valor }
     val entregasFeitas: Int get() = entregas.size
@@ -94,17 +103,7 @@ object Turno {
             reserva = DistanciaEstimada(),
         )
         PersistenciaDoTurno.carregar(appContext)?.let { s ->
-            val mesmoDia = s.dia == PersistenciaDoTurno.hoje()
-            // pedidos em andamento sobrevivem à virada do dia; os números do dia, não
-            _estado.update {
-                it.copy(
-                    pedidos = s.pedidos,
-                    entregas = if (mesmoDia) s.entregas else emptyList(),
-                    ofertas = if (mesmoDia) s.ofertas else emptyList(),
-                    kmRodados = if (mesmoDia) s.kmRodados else 0.0,
-                    segundosOnlineAntes = if (mesmoDia) s.segundosOnline else 0,
-                )
-            }
+            _estado.value = estadoDoArquivo(s)
             hodometro.restaurar(_estado.value.kmRodados)
         }
         carregado = true
@@ -113,6 +112,27 @@ object Turno {
 
     private fun agora() = System.currentTimeMillis() / 1000
     private fun regras() = config.regras()
+
+    /** Monta o estado a partir do arquivo. Se o arquivo é de outro dia, o dia salvo vira histórico. */
+    private fun estadoDoArquivo(s: TurnoSalvo): EstadoTurno {
+        val base = EstadoTurno(
+            pedidos = s.pedidos, // pedidos em andamento sobrevivem à virada do dia
+            entregasAnteriores = s.entregasAnteriores,
+            ofertasAnteriores = s.ofertasAnteriores,
+            kmPorDia = s.kmPorDia,
+            segundosPorDia = s.segundosPorDia,
+        )
+        return if (s.dia == PersistenciaDoTurno.hoje()) {
+            base.copy(entregas = s.entregas, ofertas = s.ofertas, kmRodados = s.kmRodados, segundosOnlineAntes = s.segundosOnline)
+        } else {
+            base.copy(
+                entregasAnteriores = s.entregasAnteriores + s.entregas,
+                ofertasAnteriores = s.ofertasAnteriores + s.ofertas,
+                kmPorDia = s.kmPorDia + (s.dia to s.kmRodados),
+                segundosPorDia = s.segundosPorDia + (s.dia to s.segundosOnline),
+            )
+        }
+    }
 
     fun ficarOnline(online: Boolean) {
         val t = agora()
@@ -146,6 +166,12 @@ object Turno {
                 coleta = oferta.coleta ?: oferta.enderecoColeta?.let { geocodificador.localizar(it, pos) },
                 entrega = oferta.entrega ?: oferta.enderecoEntrega?.let { geocodificador.localizar(it, pos) },
             )
+                .let { o ->
+                    o.copy(
+                        localColeta = o.localColeta ?: o.coleta?.let { geocodificador.bairroECidade(it) },
+                        localEntrega = o.localEntrega ?: o.entrega?.let { geocodificador.bairroECidade(it) },
+                    )
+                }
             val pedidos = _estado.value.pedidos
             prepararDistancias(pos, pedidos, listOfNotNull(comCoordenadas.coleta, comCoordenadas.entrega))
 
@@ -311,10 +337,7 @@ object Turno {
     @Synchronized
     fun encerrarDemonstracao() {
         if (!_estado.value.demonstracao) return
-        val real = estadoReal ?: PersistenciaDoTurno.carregar(appContext)?.let {
-            EstadoTurno(pedidos = it.pedidos, entregas = it.entregas, ofertas = it.ofertas,
-                kmRodados = it.kmRodados, segundosOnlineAntes = it.segundosOnline)
-        } ?: EstadoTurno()
+        val real = estadoReal ?: PersistenciaDoTurno.carregar(appContext)?.let { estadoDoArquivo(it) } ?: EstadoTurno()
         _estado.value = real.copy(online = false, onlineDesde = null, posicao = null)
         hodometro.restaurar(real.kmRodados)
         estadoReal = null
@@ -330,6 +353,21 @@ object Turno {
     fun retomar() {
         _estado.update { it.copy(pausadoAte = null) }
         falar("De volta. Avisando ofertas de novo.")
+    }
+
+    /** Estatísticas de um período (dia/semana/mês), juntando o histórico com o dia de hoje. */
+    fun estatisticas(tipo: TipoPeriodo, deslocamento: Int): EstatisticasDoPeriodo {
+        val e = _estado.value
+        val hoje = PersistenciaDoTurno.hoje()
+        val custoKm = if (::config.isInitialized) config.custoPorKm else 0.6
+        return Estatisticas.calcular(
+            intervalo = Estatisticas.intervalo(tipo, deslocamento, LocalDate.now()),
+            entregas = e.entregasAnteriores + e.entregas,
+            ofertas = e.ofertasAnteriores + e.ofertas,
+            kmPorDia = e.kmPorDia + (hoje to e.kmRodados),
+            segundosPorDia = e.segundosPorDia + (hoje to e.segundosOnline(agora())),
+            custoPorKm = custoKm,
+        )
     }
 
     fun resumo(): ResumoDoDia {
@@ -366,6 +404,8 @@ object Turno {
         val copia = TurnoSalvo(
             dia = PersistenciaDoTurno.hoje(), pedidos = e.pedidos, entregas = e.entregas,
             ofertas = e.ofertas, kmRodados = e.kmRodados, segundosOnline = e.segundosOnline(agora()),
+            entregasAnteriores = e.entregasAnteriores, ofertasAnteriores = e.ofertasAnteriores,
+            kmPorDia = e.kmPorDia, segundosPorDia = e.segundosPorDia,
         )
         escopo.launch { PersistenciaDoTurno.salvar(appContext, copia) }
     }

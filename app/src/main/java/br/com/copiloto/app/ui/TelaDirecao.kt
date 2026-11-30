@@ -120,6 +120,7 @@ fun TelaDirecao(encerrar: () -> Unit) {
 @Composable
 private fun CartaoDeOferta(av: Avaliacao) {
     val boa = av.decisao == Decisao.SUGERIR
+    val kmRodar = if (av.kmExtras > 0) av.kmExtras else (av.oferta.kmDaTela ?: 0.0)
     Cartao(
         fundo = if (boa) Cores.GradienteVerde else Cores.GradienteVermelho,
         borda = Color.Transparent,
@@ -133,27 +134,63 @@ private fun CartaoDeOferta(av: Avaliacao) {
             )
             Selo(av.oferta.app.uppercase(), Color.White, preenchido = true)
         }
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text("R\$ %.2f".format(PT_BR, av.oferta.valor), fontSize = 40.sp, fontWeight = FontWeight.Black, color = Color.White)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                "R\$ %.2f/km".format(PT_BR, av.ganhoPorKm), fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(bottom = 6.dp),
+        // valor da corrida
+        Text("R\$ %.2f".format(PT_BR, av.oferta.valor), fontSize = 42.sp, fontWeight = FontWeight.Black, color = Color.White)
+        // km a rodar, R$/km e tempo
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            InfoDaOferta("VAI RODAR", "%.1f km".format(PT_BR, kmRodar), Modifier.weight(1f))
+            InfoDaOferta("POR KM", "R\$ %.2f".format(PT_BR, av.ganhoPorKm), Modifier.weight(1f))
+            InfoDaOferta(
+                "TEMPO",
+                if (av.minutosExtras > 0) "%.0f min".format(PT_BR, av.minutosExtras) else "—",
+                Modifier.weight(1f),
             )
         }
-        val detalhes = buildList {
-            if (av.kmExtras > 0) add("+%.1f km".format(PT_BR, av.kmExtras))
-            if (av.minutosExtras > 0) add("+%.0f min".format(PT_BR, av.minutosExtras))
-            if (av.nota > 0) add("nota ${av.nota.toInt()}")
-        }.joinToString("  ·  ")
-        if (detalhes.isNotEmpty()) Text(detalhes, color = Color.White.copy(alpha = 0.9f), fontWeight = FontWeight.SemiBold)
-        av.motivos.firstOrNull()?.let { Text(it, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium) }
+        // de onde para onde (bairro e cidade)
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.18f)).padding(14.dp),
+        ) {
+            LocalDaOferta("COLETA", av.oferta.localColeta, Cores.Ambar, temLinhaAbaixo = true)
+            LocalDaOferta("ENTREGA", av.oferta.localEntrega, Color.White, temLinhaAbaixo = false)
+        }
+        av.motivos.firstOrNull()?.let { Text(it, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium) }
         if (boa) {
             BotaoPrincipal(
                 "ACEITEI NO APP", { Turno.registrarAceite() },
                 gradiente = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.White, Color(0xFFE8FFF0))),
                 corDoTexto = Cores.VerdeEscuro, altura = 58.dp,
             )
+        }
+    }
+}
+
+@Composable
+private fun InfoDaOferta(rotulo: String, valor: String, modifier: Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 10.dp),
+    ) {
+        Text(rotulo, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Spacer(Modifier.height(2.dp))
+        Text(valor, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
+/** Uma linha "COLETA · Rudge Ramos, São Bernardo do Campo", com bolinha e traço de rota. */
+@Composable
+private fun LocalDaOferta(rotulo: String, local: String?, cor: Color, temLinhaAbaixo: Boolean) {
+    val bairro = local?.substringBefore(",")?.trim()
+    val cidade = local?.substringAfter(",", "")?.trim()?.ifEmpty { null }
+    Row {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(20.dp)) {
+            Spacer(Modifier.height(4.dp))
+            Box(Modifier.size(14.dp).clip(CircleShape).background(cor).border(2.dp, Color.White, CircleShape))
+            if (temLinhaAbaixo) Box(Modifier.width(2.dp).height(34.dp).background(Color.White.copy(alpha = 0.5f)))
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.padding(bottom = if (temLinhaAbaixo) 8.dp else 0.dp)) {
+            Text(rotulo, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+            Text(bairro ?: "Bairro não identificado", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            cidade?.let { Text(it, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium, maxLines = 1) }
         }
     }
 }
@@ -193,11 +230,15 @@ private fun CartaoProximaParada(e: EstadoTurno, p: Parada, navegar: () -> Unit) 
                 }
             }
         }
-        p.endereco?.let {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Place, null, tint = Cores.TextoSuave, modifier = Modifier.size(18.dp))
+        val linhas = listOfNotNull(p.endereco, p.local)
+        if (linhas.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(Icons.Filled.Place, null, tint = Cores.TextoSuave, modifier = Modifier.size(18.dp).padding(top = 2.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(it, color = Cores.Texto, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Column {
+                    Text(linhas.first(), color = Cores.Texto, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    linhas.getOrNull(1)?.let { Text(it, color = Cores.TextoSuave, style = MaterialTheme.typography.bodyMedium, maxLines = 1) }
+                }
             }
         }
         BotaoPrincipal(
@@ -230,7 +271,7 @@ private fun LinhaDoTempo(paradas: List<Parada>) {
                         "${if (coleta) "Coleta" else "Entrega"} · ${p.app}",
                         color = Cores.Texto, fontWeight = FontWeight.Bold,
                     )
-                    p.endereco?.let { Text(it, color = Cores.TextoSuave, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+                    (p.local ?: p.endereco)?.let { Text(it, color = Cores.TextoSuave, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
                 }
             }
         }

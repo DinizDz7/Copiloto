@@ -12,13 +12,10 @@ import kotlin.random.Random
  */
 class GeradorDeOfertas(
     private val aleatorio: Random = Random.Default,
-    private val apps: List<String> = listOf("Demo Lalamove", "Demo iFood", "Demo 99", "Demo Uber"),
+    private val apps: List<String> = listOf("Lalamove", "iFood", "99", "Uber"),
     private val distancias: ProvedorDeDistancia = DistanciaEstimada(),
 ) {
-    private var contador = 0
-
     fun proxima(perto: Ponto, agora: Long): Oferta {
-        contador++
         val app = apps[aleatorio.nextInt(apps.size)]
         val coleta = deslocar(perto, kmMin = 0.3, kmMax = 3.0)
         val entrega = deslocar(coleta, kmMin = 1.5, kmMax = 8.0)
@@ -29,7 +26,6 @@ class GeradorDeOfertas(
         val comida = app.contains("iFood")
         return Oferta(
             app = app, valor = valor, kmAteColeta = kmAteColeta, kmEntrega = kmEntrega,
-            enderecoColeta = "Coleta simulada $contador", enderecoEntrega = "Entrega simulada $contador",
             coleta = coleta, entrega = entrega, comida = comida,
             prazoEntrega = agora + ((kmAteColeta + kmEntrega) / 20.0 * 3600).toLong() + 25 * 60,
         )
