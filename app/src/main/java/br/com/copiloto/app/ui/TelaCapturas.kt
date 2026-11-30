@@ -116,9 +116,9 @@ private fun DialogoTesteDoLeitor(c: Captura, nomeDoApp: String, fechar: () -> Un
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (oferta != null) {
-                    item { Text("Valor: R\$ %.2f".format(oferta.valor)) }
-                    item { Text("Km até a coleta: ${oferta.kmAteColeta?.let { "%.1f".format(it) } ?: "—"}") }
-                    item { Text("Km da entrega: ${oferta.kmEntrega?.let { "%.1f".format(it) } ?: "—"}") }
+                    item { Text("Valor: R\$ %.2f".format(PT_BR, oferta.valor)) }
+                    item { Text("Km até a coleta: ${oferta.kmAteColeta?.let { "%.1f".format(PT_BR, it) } ?: "—"}") }
+                    item { Text("Km da entrega: ${oferta.kmEntrega?.let { "%.1f".format(PT_BR, it) } ?: "—"}") }
                     item { Text("Endereço de coleta: ${oferta.enderecoColeta ?: "—"}") }
                     item { Text("Endereço de entrega: ${oferta.enderecoEntrega ?: "—"}") }
                 }

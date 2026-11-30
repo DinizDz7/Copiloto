@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -75,10 +76,10 @@ fun TelaRegras(voltar: () -> Unit) {
         ) {
             Cartao {
                 Text("DINHEIRO", style = MaterialTheme.typography.labelSmall, color = Cores.TextoSuave)
-                Deslizante("Mínimo por km", "R\$ %.2f".format(minKm), minKm, 0.5f..6f, 54) { minKm = it }
-                Deslizante("Mínimo por corrida", if (minCorrida < 0.5f) "sem mínimo" else "R\$ %.0f".format(minCorrida), minCorrida, 0f..40f, 79) { minCorrida = it }
-                Deslizante("Mínimo por hora", if (minHora < 1f) "não usar" else "R\$ %.0f".format(minHora), minHora, 0f..80f, 79) { minHora = it }
-                Deslizante("Custo do seu veículo por km", "R\$ %.2f".format(custoKm), custoKm, 0.1f..2f, 37) { custoKm = it }
+                Deslizante("Mínimo por km", "R\$ %.2f".format(PT_BR, minKm), minKm, 0.5f..6f, 54) { minKm = it }
+                Deslizante("Mínimo por corrida", if (minCorrida < 0.5f) "sem mínimo" else "R\$ %.0f".format(PT_BR, minCorrida), minCorrida, 0f..40f, 79) { minCorrida = it }
+                Deslizante("Mínimo por hora", if (minHora < 1f) "não usar" else "R\$ %.0f".format(PT_BR, minHora), minHora, 0f..80f, 79) { minHora = it }
+                Deslizante("Custo do seu veículo por km", "R\$ %.2f".format(PT_BR, custoKm), custoKm, 0.1f..2f, 37) { custoKm = it }
                 Text(
                     "Combustível + manutenção. Moto costuma ficar entre R\$ 0,25 e 0,45; carro entre R\$ 0,60 e 1,00.",
                     style = MaterialTheme.typography.bodySmall, color = Cores.TextoApagado,
@@ -97,8 +98,8 @@ fun TelaRegras(voltar: () -> Unit) {
                         c.baseLat = p.lat; c.baseLng = p.lng; base = textoBase(c)
                     } ?: run { base = "Sem GPS ainda. Fique online um instante e volte aqui." }
                 }, icone = Icons.Filled.LocationOn, cor = Cores.Ambar)
-                Deslizante("Raio de coleta", if (raioColeta < 0.5f) "qualquer lugar" else "%.1f km".format(raioColeta), raioColeta, 0f..30f, 59) { raioColeta = it }
-                Deslizante("Raio de entrega", if (raioEntrega < 0.5f) "qualquer lugar" else "%.1f km".format(raioEntrega), raioEntrega, 0f..40f, 79) { raioEntrega = it }
+                Deslizante("Raio de coleta", if (raioColeta < 0.5f) "qualquer lugar" else "%.1f km".format(PT_BR, raioColeta), raioColeta, 0f..30f, 59) { raioColeta = it }
+                Deslizante("Raio de entrega", if (raioEntrega < 0.5f) "qualquer lugar" else "%.1f km".format(PT_BR, raioEntrega), raioEntrega, 0f..40f, 79) { raioEntrega = it }
             }
             Cartao {
                 Text("ROTAS POR RUAS REAIS (OPCIONAL)", style = MaterialTheme.typography.labelSmall, color = Cores.TextoSuave)
@@ -136,7 +137,7 @@ private fun Deslizante(
             value = valor.coerceIn(faixa.start, faixa.endInclusive), onValueChange = mudar, valueRange = faixa, steps = passos,
             colors = SliderDefaults.colors(
                 thumbColor = Cores.Ambar, activeTrackColor = Cores.Ambar, inactiveTrackColor = Cores.SuperficieAlta,
-                activeTickColor = Cores.SobreAmbar.copy(alpha = 0.3f), inactiveTickColor = Cores.Borda,
+                activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent,
             ),
         )
     }
@@ -146,4 +147,4 @@ private fun arred(v: Float, passo: Double): Double = (Math.round(v / passo) * pa
 
 private fun textoBase(c: Configuracao) =
     if (c.baseLat == 0.0 && c.baseLng == 0.0) "Base ainda não definida: as regiões estão desligadas."
-    else "Base: %.5f, %.5f".format(c.baseLat, c.baseLng)
+    else "Base: %.5f, %.5f".format(PT_BR, c.baseLat, c.baseLng)

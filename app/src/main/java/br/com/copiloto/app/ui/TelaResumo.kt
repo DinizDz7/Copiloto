@@ -57,9 +57,9 @@ fun TelaResumo(voltar: () -> Unit) {
             item {
                 Cartao(fundo = Brush.linearGradient(listOf(Color(0xFF2A1F05), Cores.Superficie)), borda = Color(0xFF3A2E10), preenchimento = 22.dp) {
                     Text("VOCÊ FEZ", style = MaterialTheme.typography.labelSmall, color = Cores.TextoSuave)
-                    Text("R\$ %.2f".format(r.ganhoTotal), style = MaterialTheme.typography.displaySmall, color = Cores.Ambar)
+                    Text("R\$ %.2f".format(PT_BR, r.ganhoTotal), style = MaterialTheme.typography.displaySmall, color = Cores.Ambar)
                     Text(
-                        "${r.entregas} ${if (r.entregas == 1) "entrega" else "entregas"} em %.1f h online".format(r.horasOnline),
+                        "${r.entregas} ${if (r.entregas == 1) "entrega" else "entregas"} em %.1f h online".format(PT_BR, r.horasOnline),
                         color = Cores.TextoSuave,
                     )
                 }
@@ -68,12 +68,12 @@ fun TelaResumo(voltar: () -> Unit) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Metrica("Por km", "R\$ %.2f".format(r.ganhoPorKm), Modifier.weight(1f))
-                        Metrica("Por hora", "R\$ %.0f".format(r.ganhoPorHora), Modifier.weight(1f))
+                        Metrica("Por km", "R\$ %.2f".format(PT_BR, r.ganhoPorKm), Modifier.weight(1f))
+                        Metrica("Por hora", "R\$ %.0f".format(PT_BR, r.ganhoPorHora), Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Metrica("Km rodados", "%.1f".format(r.kmRodados), Modifier.weight(1f))
-                        Metrica("Lucro estimado", "R\$ %.0f".format(r.lucroEstimado), Modifier.weight(1f), Cores.Verde)
+                        Metrica("Km rodados", "%.1f".format(PT_BR, r.kmRodados), Modifier.weight(1f))
+                        Metrica("Lucro estimado", "R\$ %.0f".format(PT_BR, r.lucroEstimado), Modifier.weight(1f), Cores.Verde)
                     }
                 }
             }
@@ -87,7 +87,7 @@ fun TelaResumo(voltar: () -> Unit) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row {
                                     Text(app, color = Cores.Texto, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                    Text("R\$ %.2f · ${r.entregasPorApp[app] ?: 0}x".format(valor), color = Cores.TextoSuave)
+                                    Text("R\$ %.2f · ${r.entregasPorApp[app] ?: 0}x".format(PT_BR, valor), color = Cores.TextoSuave)
                                 }
                                 Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Cores.SuperficieAlta)) {
                                     Box(
@@ -134,7 +134,7 @@ fun TelaResumo(voltar: () -> Unit) {
                             Text(hora.format(Date(o.quando * 1000)), color = Cores.TextoApagado, style = MaterialTheme.typography.bodySmall)
                         }
                         Text(
-                            "R\$ %.2f · R\$ %.2f/km · %s".format(o.valor, o.ganhoPorKm, o.motivo),
+                            "R\$ %.2f · R\$ %.2f/km · %s".format(PT_BR, o.valor, o.ganhoPorKm, o.motivo),
                             color = Cores.TextoSuave, style = MaterialTheme.typography.bodySmall, maxLines = 2,
                         )
                     }

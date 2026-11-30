@@ -80,12 +80,12 @@ fun TelaDirecao(encerrar: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
                 Text("HOJE", style = MaterialTheme.typography.labelSmall, color = Cores.TextoSuave)
-                Text("R\$ %.2f".format(e.ganhoDoDia), fontSize = 26.sp, fontWeight = FontWeight.Black, color = Cores.Ambar)
+                Text("R\$ %.2f".format(PT_BR, e.ganhoDoDia), fontSize = 26.sp, fontWeight = FontWeight.Black, color = Cores.Ambar)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Metrica("Entregas", "${e.entregasFeitas}", Modifier.weight(1f))
-            Metrica("Km rodados", "%.1f".format(e.kmRodados), Modifier.weight(1f))
+            Metrica("Km rodados", "%.1f".format(PT_BR, e.kmRodados), Modifier.weight(1f))
             Metrica("Na rota", "${e.pedidos.size}", Modifier.weight(1f))
         }
 
@@ -131,19 +131,19 @@ private fun CartaoDeOferta(av: Avaliacao) {
                 fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 1.5.sp,
                 modifier = Modifier.weight(1f),
             )
-            Selo(av.oferta.app.uppercase(), Color.White)
+            Selo(av.oferta.app.uppercase(), Color.White, preenchido = true)
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("R\$ %.2f".format(av.oferta.valor), fontSize = 40.sp, fontWeight = FontWeight.Black, color = Color.White)
+            Text("R\$ %.2f".format(PT_BR, av.oferta.valor), fontSize = 40.sp, fontWeight = FontWeight.Black, color = Color.White)
             Spacer(Modifier.width(12.dp))
             Text(
-                "R\$ %.2f/km".format(av.ganhoPorKm), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                "R\$ %.2f/km".format(PT_BR, av.ganhoPorKm), fontSize = 18.sp, fontWeight = FontWeight.Bold,
                 color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(bottom = 6.dp),
             )
         }
         val detalhes = buildList {
-            if (av.kmExtras > 0) add("+%.1f km".format(av.kmExtras))
-            if (av.minutosExtras > 0) add("+%.0f min".format(av.minutosExtras))
+            if (av.kmExtras > 0) add("+%.1f km".format(PT_BR, av.kmExtras))
+            if (av.minutosExtras > 0) add("+%.0f min".format(PT_BR, av.minutosExtras))
             if (av.nota > 0) add("nota ${av.nota.toInt()}")
         }.joinToString("  ·  ")
         if (detalhes.isNotEmpty()) Text(detalhes, color = Color.White.copy(alpha = 0.9f), fontWeight = FontWeight.SemiBold)
@@ -186,7 +186,7 @@ private fun CartaoProximaParada(e: EstadoTurno, p: Parada, navegar: () -> Unit) 
             distancia?.let {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        if (it < 1) "${(it * 1000).toInt()}" else "%.1f".format(it),
+                        if (it < 1) "${(it * 1000).toInt()}" else "%.1f".format(PT_BR, it),
                         fontSize = 34.sp, fontWeight = FontWeight.Black, color = cor,
                     )
                     Text(if (it < 1) "metros" else "km", style = MaterialTheme.typography.labelMedium, color = Cores.TextoSuave)

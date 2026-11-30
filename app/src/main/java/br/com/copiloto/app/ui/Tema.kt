@@ -18,6 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
  * e âmbar de placa de estrada como cor da marca — alto contraste para ler dirigindo, até no sol.
  * Verde = vale a pena / entrega; vermelho = não vale; âmbar = coleta / ação principal.
  */
+/** Números no formato brasileiro (vírgula decimal) em todas as telas. */
+val PT_BR: java.util.Locale = java.util.Locale("pt", "BR")
+
 object Cores {
     val Fundo = Color(0xFF0B0F14)
     val Superficie = Color(0xFF141A22)

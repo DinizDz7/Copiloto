@@ -143,9 +143,9 @@ fun TelaInicio(
                         style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Metrica("Hoje", "R\$ %.0f".format(resumo.ganhoTotal), Modifier.weight(1f), Cores.Ambar)
+                        Metrica("Hoje", "R\$ %.0f".format(PT_BR, resumo.ganhoTotal), Modifier.weight(1f), Cores.Ambar)
                         Metrica("Entregas", "${resumo.entregas}", Modifier.weight(1f))
-                        Metrica("Por km", if (resumo.ganhoPorKm > 0) "%.2f".format(resumo.ganhoPorKm) else "—", Modifier.weight(1f))
+                        Metrica("Por km", if (resumo.ganhoPorKm > 0) "%.2f".format(PT_BR, resumo.ganhoPorKm) else "—", Modifier.weight(1f))
                     }
                 }
             }
@@ -155,9 +155,13 @@ fun TelaInicio(
                 Cartao {
                     TituloDeEtapa(1, "Preparar o celular", celularPronto)
                     if (!demo) {
-                        ItemDeChecklist(leitorAtivo, "Leitor de ofertas ativado", "Ativar") { avisoAcessibilidade = true }
+                        ItemDeChecklist(leitorAtivo, if (leitorAtivo) "Leitor de ofertas ativado" else "Ativar o leitor de ofertas", "Ativar") { avisoAcessibilidade = true }
                     }
-                    ItemDeChecklist(permissoesOk, "GPS, microfone e notificações", "Permitir", pedirPermissoes)
+                    ItemDeChecklist(
+                        permissoesOk,
+                        if (permissoesOk) "GPS e microfone liberados" else "Liberar GPS, microfone e notificações",
+                        "Permitir", pedirPermissoes,
+                    )
                     if (!leitorAtivo && !demo) {
                         Text(
                             "A opção do leitor está cinza? Toque aqui para liberar.",
@@ -209,7 +213,7 @@ fun TelaInicio(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Mínimo de R\$ %.2f por km".format(config.minimoPorKm), color = Cores.Texto, fontWeight = FontWeight.Bold)
+                            Text("Mínimo de R\$ %.2f por km".format(PT_BR, config.minimoPorKm), color = Cores.Texto, fontWeight = FontWeight.Bold)
                             Text(
                                 "Até ${config.maxPedidos} pedidos juntos · " +
                                     if (config.chaveOrs.isBlank()) "distâncias estimadas" else "rotas por ruas reais",
