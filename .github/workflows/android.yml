@@ -47,8 +47,9 @@ jobs:
           if-no-files-found: ignore
 
       - name: Publicar as fotos no branch fotos-das-telas (para revisão)
-        if: steps.fotos.outcome == 'success'
+        if: always()
         run: |
+          [ -n "$(ls app/build/telas/*.png 2>/dev/null)" ] || { echo "sem fotos"; exit 0; }
           cd app/build/telas
           git init -q -b fotos-das-telas
           git config user.name "github-actions"
